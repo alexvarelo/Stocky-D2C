@@ -1,0 +1,28 @@
+{
+  "button": "Fondo",
+  "open": "Cambiar el fondo",
+  "title": "Foto de fondo",
+  "hint": "Solo la ves tú. Se guarda en este navegador.",
+  "none": "Sin foto",
+  "presets": {
+    "alpine": "Amanecer alpino",
+    "dunes": "Dunas de noche",
+    "aurora": "Aurora",
+    "sea": "Mar al atardecer",
+    "mist": "Montañas con niebla",
+    "sahara": "Dunas doradas"
+  },
+  "yours": "Tus fotos",
+  "add": "Añadir foto",
+  "adding": "Añadiendo…",
+  "photo": "Tu foto {{number}}",
+  "removePhoto": "Borrar tu foto {{number}}",
+  "dim": "Oscurecer",
+  "blur": "Desenfocar",
+  "error": {
+    "title": "No se ha cambiado la foto",
+    "unreadable": "Este navegador no puede abrir ese archivo. Prueba con una imagen JPG, PNG o WebP.",
+    "full": "No queda espacio en este navegador. Borra una de tus fotos e inténtalo de nuevo.",
+    "remove": "No se ha podido borrar la foto. Inténtalo de nuevo."
+  }
+}

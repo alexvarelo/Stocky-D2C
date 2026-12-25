@@ -1,5 +1,6 @@
+import type { ReactNode } from "react";
 import { motion } from "framer-motion";
-import { formatCurrency } from "@/lib/utils";
+import { cn, formatCurrency } from "@/lib/utils";
 import type { Portfolio } from "@/api/portfolio/usePortfolios";
 import { WealthInsight } from "./WealthInsight";
 import { useAnimatedNumber } from "@/hooks/useAnimatedNumber";
@@ -8,9 +9,13 @@ import { formatPercentage } from "@/lib/formatters";
 
 interface WealthHeroProps {
     portfolios: Portfolio[];
+    /** With a photo behind: a taller hero and a larger figure, so the photo can be seen. */
+    immersive?: boolean;
+    /** Buttons shown at the top right. */
+    actions?: ReactNode;
 }
 
-export const WealthHero = ({ portfolios }: WealthHeroProps) => {
+export const WealthHero = ({ portfolios, immersive = false, actions }: WealthHeroProps) => {
     const { t } = useTranslation('dashboard');
     const totalValue = portfolios.reduce((sum, p) => sum + (p.total_value || 0), 0);
 
@@ -34,12 +39,23 @@ export const WealthHero = ({ portfolios }: WealthHeroProps) => {
             initial={{ opacity: 0, y: 12 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.4 }}
+            className={cn("flex flex-col", immersive && "min-h-[min(46vh,460px)]")}
         >
-            <WealthInsight />
+            <div className="flex items-start justify-between gap-3">
+                <div className={cn("min-w-0", immersive && "rounded-full bg-[#06070a]/45")}>
+                    <WealthInsight />
+                </div>
+                {actions && <div className="shrink-0">{actions}</div>}
+            </div>
 
-            <p className="mt-4 text-sm font-medium text-muted-foreground">{t('wealth.total')}</p>
+            <p className={cn("text-sm font-medium text-muted-foreground", immersive ? "mt-auto pt-10" : "mt-4")}>{t('wealth.total')}</p>
             <div className="mt-2 flex flex-wrap items-end gap-3">
-                <h1 className="text-[40px] sm:text-[48px] font-bold tracking-tight leading-none tabular-nums">
+                <h1
+                    className={cn(
+                        "font-bold tracking-tight leading-none tabular-nums",
+                        immersive ? "text-[44px] sm:text-[72px]" : "text-[40px] sm:text-[48px]",
+                    )}
+                >
                     {formatCurrency(animatedValue)}
                 </h1>
                 <span className={`mb-1 text-lg font-semibold ${isPositive ? "text-primary" : "text-danger"}`}>

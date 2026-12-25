@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- **Photo backgrounds**: The Dashboard and each portfolio can have their own photo behind them, from a gallery of six landscapes or uploaded by the user, with controls to darken and blur it. Cards turn into glass over the photo. Settings and uploaded photos are kept in the browser and are not synced between devices.
+- **3D scenes in Stocky Academy**: Each course has an animated 3D scene in the course list, on its own page and in the lesson intros. three.js loads only on those pages.
+
 ## [0.1.0] - 2025-12-16
 
 ### Added

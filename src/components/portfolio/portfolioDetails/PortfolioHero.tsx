@@ -13,6 +13,9 @@ import { useTranslation } from "react-i18next";
 import { motion } from "framer-motion";
 import { usePriceFlash, priceFlashClass } from "@/hooks/usePriceFlash";
 import { useAnimatedNumber } from "@/hooks/useAnimatedNumber";
+import { BackgroundPicker } from "@/components/backgrounds/BackgroundPicker";
+import { useBackground } from "@/hooks/useBackground";
+import { cn } from "@/lib/utils";
 
 interface PortfolioHeroProps {
     portfolioId: string;
@@ -41,7 +44,7 @@ interface PortfolioHeroProps {
 }
 
 export const PortfolioHero = ({
-    portfolioId: _portfolioId,
+    portfolioId,
     name,
     description,
     isPublic,
@@ -71,6 +74,7 @@ export const PortfolioHero = ({
     const [dropdownOpen, setDropdownOpen] = useState(false);
     const flash = usePriceFlash(isLive ? totalValue : undefined);
     const animatedValue = useAnimatedNumber(totalValue);
+    const { setting: background } = useBackground(`portfolio:${portfolioId}`);
 
     const handleEdit = () => {
         setDropdownOpen(false);
@@ -123,7 +127,7 @@ export const PortfolioHero = ({
     return (
         <div className="relative w-full mb-8">
 
-            <div className="flex flex-col gap-4 md:gap-6">
+            <div className={cn("flex flex-col gap-4 md:gap-6", background && "justify-between lg:min-h-[min(44vh,440px)]")}>
                 {/* Top Navigation Bar */}
                 <div className="flex items-center justify-between">
                     <Button
@@ -170,6 +174,8 @@ export const PortfolioHero = ({
                             {t('detail.hero.aiInsights')}
                         </Button>
 
+                        {isOwner && <BackgroundPicker scope={`portfolio:${portfolioId}`} />}
+
                         {isOwner && (
                             <DropdownMenu open={dropdownOpen} onOpenChange={setDropdownOpen}>
                                 <DropdownMenuTrigger asChild>
@@ -198,7 +204,6 @@ export const PortfolioHero = ({
                     </div>
                 </div>
 
-                {/* Main Hero Content */}
                 {/* Main Hero Content */}
                 <div className="flex flex-col gap-4 lg:gap-8">
                     {/* Top Row: Name & Valuation */}

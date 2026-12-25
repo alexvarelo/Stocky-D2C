@@ -3,7 +3,7 @@ import { Toaster as Sonner } from "sonner";
 import PostNotifications from "./components/notifications/PostNotifications";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { BrowserRouter, Routes, Route, Navigate, Outlet, useLocation } from "react-router-dom";
+import { BrowserRouter, Routes, Route, Navigate, Outlet, matchPath, useLocation } from "react-router-dom";
 import { SidebarProvider } from "@/components/ui/sidebar";
 import { AuthProvider, useAuth } from "@/lib/auth";
 import Auth from "./pages/Auth";
@@ -17,6 +17,10 @@ import { StockyLogo } from "@/components/brand/StockyLogo";
 import { ErrorBoundary } from "@/components/ErrorBoundary";
 import { Footer } from "@/components/layout/Footer";
 import { BottomNav } from "@/components/navigation/BottomNav";
+import { PageBackdrop } from "@/components/backgrounds/PageBackdrop";
+import { useBackground, useBackgroundImage } from "@/hooks/useBackground";
+import type { BackgroundScope } from "@/lib/backgrounds/settings";
+import { cn } from "@/lib/utils";
 
 import { StockyChatProvider, useStockyChat } from "@/contexts/StockyChatContext";
 
@@ -93,6 +97,13 @@ function ProtectedRoute({ children }: { children: React.ReactNode }) {
   return <>{children}</>;
 }
 
+/** Pages that can have a photo behind them. */
+function backgroundScopeFor(pathname: string): BackgroundScope | null {
+  if (pathname === "/dashboard") return "dashboard";
+  const portfolioId = matchPath("/portfolio/:portfolioId", pathname)?.params.portfolioId;
+  return portfolioId ? `portfolio:${portfolioId}` : null;
+}
+
 // Shared shell for every signed-in page. Rendered once as a layout route, so
 // navigating between pages keeps the navbar and the open chat mounted.
 function MainLayout() {
@@ -109,6 +120,9 @@ function MainLayoutShell() {
   const setIsChatOpen = (open: boolean) => chat?.setOpen(open);
   const location = useLocation();
   const { t, i18n } = useTranslation();
+  const { setting } = useBackground(backgroundScopeFor(location.pathname));
+  const { missing, ...image } = useBackgroundImage(setting?.source);
+  const hasBackground = !!setting && !missing;
 
   return (
     <div className="min-h-screen flex w-full relative">
@@ -121,7 +135,14 @@ function MainLayoutShell() {
 
       <Navbar />
 
-      <div className="flex-1 flex flex-col min-w-0 pb-16 md:pb-0 pt-14 md:pt-0">
+      {/* A photo always gets the dark palette: white text is the only one that reads over any image. */}
+      <div
+        className={cn(
+          "flex-1 flex flex-col min-w-0 pb-16 md:pb-0 pt-14 md:pt-0",
+          hasBackground && "dark on-photo isolate text-foreground",
+        )}
+      >
+        {hasBackground && <PageBackdrop setting={setting} {...image} />}
         <main
           id="main-content"
           tabIndex={-1}

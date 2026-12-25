@@ -1,0 +1,28 @@
+{
+  "button": "Background",
+  "open": "Change background",
+  "title": "Background photo",
+  "hint": "Only you see it. It is saved in this browser.",
+  "none": "No photo",
+  "presets": {
+    "alpine": "Alpine dawn",
+    "dunes": "Night dunes",
+    "aurora": "Aurora",
+    "sea": "Sunset sea",
+    "mist": "Misty ridges",
+    "sahara": "Golden dunes"
+  },
+  "yours": "Your photos",
+  "add": "Add photo",
+  "adding": "Adding…",
+  "photo": "Your photo {{number}}",
+  "removePhoto": "Delete your photo {{number}}",
+  "dim": "Darken",
+  "blur": "Blur",
+  "error": {
+    "title": "The photo was not changed",
+    "unreadable": "This browser can't open that file. Try a JPG, PNG or WebP image.",
+    "full": "There is no space left in this browser. Delete one of your photos and try again.",
+    "remove": "The photo could not be deleted. Try again."
+  }
+}
