@@ -13,6 +13,10 @@ import { useTranslation } from "react-i18next";
 import { motion } from "framer-motion";
 import { usePriceFlash, priceFlashClass } from "@/hooks/usePriceFlash";
 import { useAnimatedNumber } from "@/hooks/useAnimatedNumber";
+import { BackgroundPicker } from "@/components/backgrounds/BackgroundPicker";
+import { DepthFigure } from "@/components/backgrounds/DepthFigure";
+import { useBackground } from "@/hooks/useBackground";
+import { cn } from "@/lib/utils";
 
 interface PortfolioHeroProps {
     portfolioId: string;
@@ -41,7 +45,7 @@ interface PortfolioHeroProps {
 }
 
 export const PortfolioHero = ({
-    portfolioId: _portfolioId,
+    portfolioId,
     name,
     description,
     isPublic,
@@ -71,6 +75,7 @@ export const PortfolioHero = ({
     const [dropdownOpen, setDropdownOpen] = useState(false);
     const flash = usePriceFlash(isLive ? totalValue : undefined);
     const animatedValue = useAnimatedNumber(totalValue);
+    const { setting: background } = useBackground(`portfolio:${portfolioId}`);
 
     const handleEdit = () => {
         setDropdownOpen(false);
@@ -123,7 +128,7 @@ export const PortfolioHero = ({
     return (
         <div className="relative w-full mb-8">
 
-            <div className="flex flex-col gap-4 md:gap-6">
+            <div className={cn("flex flex-col gap-4 md:gap-6", background && "justify-between lg:min-h-[min(44vh,440px)]")}>
                 {/* Top Navigation Bar */}
                 <div className="flex items-center justify-between">
                     <Button
@@ -170,6 +175,8 @@ export const PortfolioHero = ({
                             {t('detail.hero.aiInsights')}
                         </Button>
 
+                        {isOwner && <BackgroundPicker scope={`portfolio:${portfolioId}`} />}
+
                         {isOwner && (
                             <DropdownMenu open={dropdownOpen} onOpenChange={setDropdownOpen}>
                                 <DropdownMenuTrigger asChild>
@@ -198,7 +205,6 @@ export const PortfolioHero = ({
                     </div>
                 </div>
 
-                {/* Main Hero Content */}
                 {/* Main Hero Content */}
                 <div className="flex flex-col gap-4 lg:gap-8">
                     {/* Top Row: Name & Valuation */}
@@ -258,7 +264,8 @@ export const PortfolioHero = ({
                         {/* Right: Valuation */}
                         <div className="flex flex-col items-start lg:items-end lg:shrink-0">
                             <motion.div
-                                initial={{ opacity: 0, y: 20 }}
+                                // On a photo the figure sits between its layers, and a transform here would break that.
+                                initial={background ? false : { opacity: 0, y: 20 }}
                                 animate={{ opacity: 1, y: 0 }}
                                 transition={{ delay: 0.1 }}
                                 className="flex items-baseline gap-1"
@@ -266,8 +273,20 @@ export const PortfolioHero = ({
                                 {isLoadingPrices ? (
                                     <Skeleton className="h-8 w-32 lg:h-12 lg:w-48" />
                                 ) : (
-                                    <span className={`text-3xl lg:text-5xl font-bold tracking-tight rounded px-1 -mx-1 tabular-nums transition-colors duration-700 ${priceFlashClass(flash)}`}>
-                                        {formatCurrency(animatedValue, currency)}
+                                    <span
+                                        className={cn(
+                                            "font-bold tracking-tight rounded px-1 -mx-1 tabular-nums transition-colors duration-700",
+                                            background ? "text-[40px] leading-none lg:text-[64px]" : "text-3xl lg:text-5xl",
+                                            priceFlashClass(flash),
+                                        )}
+                                    >
+                                        {background ? (
+                                            <DepthFigure final={formatCurrency(totalValue, currency)}>
+                                                {formatCurrency(animatedValue, currency)}
+                                            </DepthFigure>
+                                        ) : (
+                                            formatCurrency(animatedValue, currency)
+                                        )}
                                     </span>
                                 )}
                                 {isLive && !isLoadingPrices && (

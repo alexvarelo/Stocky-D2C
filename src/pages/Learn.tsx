@@ -1,13 +1,15 @@
 import { Link } from "react-router-dom";
 import { ArrowRight } from "lucide-react";
 import { AcademyIcon } from "@/components/learn/AcademyIcon";
+import { TrackScene } from "@/components/learn/TrackScene";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent } from "@/components/ui/card";
 import { Progress } from "@/components/ui/progress";
 import { EducationalDisclaimer } from "@/components/compliance/EducationalDisclaimer";
 import { TRACKS } from "@/content/learn";
 import { useLessonProgress } from "@/hooks/useLessonProgress";
 import { lessonPath, nextLessonToContinue, trackProgress } from "@/components/learn/progress";
+import { cn } from "@/lib/utils";
 
 export default function Learn() {
   const { progress, available } = useLessonProgress();
@@ -45,22 +47,34 @@ export default function Learn() {
       )}
 
       <div className="grid gap-4 sm:grid-cols-2">
-        {TRACKS.map((track) => {
+        {TRACKS.map((track, i) => {
           const p = trackProgress(progress, track.id);
+          const wide = i === 0; // The starting course gets the full row.
           return (
             <Link
               key={track.id}
               to={`/learn/${track.id}`}
-              className="rounded-2xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              className={cn(
+                "group rounded-2xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                wide && "sm:col-span-2",
+              )}
             >
-              <Card className="h-full rounded-2xl border-border/50 transition-colors hover:bg-accent/30">
-                <CardHeader className="pb-2">
-                  <CardTitle className="text-base">{track.title}</CardTitle>
-                </CardHeader>
-                <CardContent className="space-y-3">
-                  <p className="text-sm text-muted-foreground">{track.description}</p>
+              <Card
+                className={cn(
+                  "flex h-full flex-col overflow-hidden rounded-2xl border-border/50 transition-colors hover:border-foreground/20",
+                  wide && "sm:flex-row-reverse",
+                )}
+              >
+                <div className={cn("bg-muted/50 dark:bg-muted/40", wide && "sm:w-[56%]")}>
+                  <TrackScene trackId={track.id} decorative className={cn("h-56 w-full", wide && "sm:h-80")} />
+                </div>
+                <div className={cn("flex flex-1 flex-col justify-between gap-5 p-6", wide && "sm:p-8")}>
+                  <div className="space-y-2">
+                    <h2 className={cn("text-lg font-semibold tracking-tight", wide && "sm:text-2xl")}>{track.title}</h2>
+                    <p className={cn("text-sm text-muted-foreground", wide && "sm:text-base")}>{track.description}</p>
+                  </div>
                   {available ? (
-                    <div className="space-y-1">
+                    <div className="space-y-1.5">
                       <Progress value={p.percent} className="h-1.5" aria-label={`${track.title} progress`} />
                       <p className="text-xs tabular-nums text-muted-foreground">
                         {p.done} of {p.total} completed
@@ -69,7 +83,7 @@ export default function Learn() {
                   ) : (
                     <p className="text-xs text-muted-foreground">{track.lessonIds.length} lessons</p>
                   )}
-                </CardContent>
+                </div>
               </Card>
             </Link>
           );

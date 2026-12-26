@@ -190,6 +190,54 @@
   }
 }
 
+/* ── On a photo ──
+   Set on the page column when the user picks a background (see App.tsx), always together with
+   .dark. Surfaces turn into dark glass and the brand and financial colours get lighter versions
+   that stay readable over an image. */
+.on-photo {
+  --muted-foreground: 0 0% 90%;
+  --border: 220 8% 46%;
+  --success: 154 74% 68%;
+  --danger: 354 100% 82%;
+  --warning: 35 100% 62%;
+}
+
+.on-photo :is(.bg-card, .bg-card\/20, .bg-card\/50, .bg-card\/80, .bg-background) {
+  background-color: rgb(12 14 18 / 0.56);
+  border-color: rgb(255 255 255 / 0.13);
+}
+
+/* Only the outer surface blurs: one inside another would blur twice for nothing. */
+.on-photo :is(.bg-card, .bg-card\/20, .bg-card\/50, .bg-card\/80, .bg-background):not(:is(.bg-card, .bg-card\/20, .bg-card\/50, .bg-card\/80, .bg-background) *) {
+  -webkit-backdrop-filter: blur(22px) saturate(1.35);
+  backdrop-filter: blur(22px) saturate(1.35);
+}
+
+.on-photo :is(.bg-card, .bg-card\/20, .bg-card\/50, .bg-card\/80, .bg-background) :is(.bg-card, .bg-card\/20, .bg-card\/50, .bg-card\/80, .bg-background) {
+  background-color: rgb(255 255 255 / 0.05);
+}
+
+.on-photo :is(.bg-muted, .bg-muted\/20, .bg-muted\/30, .bg-muted\/40, .bg-muted\/50, .bg-muted\/60, .bg-secondary, .bg-secondary\/50) {
+  background-color: rgb(255 255 255 / 0.11);
+}
+
+.on-photo .text-primary { color: hsl(236 100% 88%); }
+
+/* Outline buttons are white in both themes; here they become glass too. */
+.on-photo button.bg-white,
+.on-photo a.bg-white {
+  background-color: rgb(12 14 18 / 0.5);
+  border-color: rgb(255 255 255 / 0.28);
+  color: #fff;
+}
+.on-photo button.bg-white:hover,
+.on-photo a.bg-white:hover { background-color: rgb(12 14 18 / 0.72); }
+
+/* Without blur the text behind would show through, so the glass gets more solid. */
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .on-photo :is(.bg-card, .bg-card\/20, .bg-card\/50, .bg-card\/80, .bg-background) { background-color: rgb(12 14 18 / 0.86); }
+}
+
 @theme inline {
   @keyframes marquee {
     from { transform: translateX(0); }

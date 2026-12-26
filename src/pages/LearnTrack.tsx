@@ -5,6 +5,8 @@ import { Progress } from "@/components/ui/progress";
 import { EducationalDisclaimer } from "@/components/compliance/EducationalDisclaimer";
 import { TRACKS, lessonsForTrack } from "@/content/learn";
 import { useLessonProgress } from "@/hooks/useLessonProgress";
+import { TrackScene } from "@/components/learn/TrackScene";
+import { TRACK_SCENE_CAPTIONS } from "@/components/learn/trackSceneCaptions";
 import { isDone, lessonPath, trackProgress } from "@/components/learn/progress";
 
 export default function LearnTrack() {
@@ -32,6 +34,10 @@ export default function LearnTrack() {
         <ArrowLeft className="h-4 w-4" aria-hidden />
         All tracks
       </Link>
+      <figure className="overflow-hidden rounded-2xl border border-border/50 bg-muted/50 dark:bg-muted/40">
+        <TrackScene trackId={track.id} interactive className="h-64 w-full sm:h-80" />
+        <figcaption className="px-5 pb-4 text-center text-xs text-muted-foreground">{TRACK_SCENE_CAPTIONS[track.id]}</figcaption>
+      </figure>
       <header className="space-y-2">
         <h1 className="text-2xl font-semibold tracking-tight">{track.title}</h1>
         <p className="text-sm text-muted-foreground">{track.description}</p>

@@ -14,12 +14,15 @@ import { usePortfolios } from "@/api/portfolio/usePortfolios";
 import { MarketContextPanel } from "@/components/market/MarketContextPanel";
 import { WealthHero } from "@/components/dashboard/wealth/WealthHero";
 import { PortfolioBreakdownList } from "@/components/dashboard/wealth/PortfolioBreakdownList";
+import { BackgroundPicker } from "@/components/backgrounds/BackgroundPicker";
+import { useBackground } from "@/hooks/useBackground";
 import { useTranslation } from "react-i18next";
 
 const Dashboard = () => {
   const { user } = useAuth();
   const { t } = useTranslation('dashboard');
   const queryClient = useQueryClient();
+  const { setting: background } = useBackground("dashboard");
 
   const { data: portfolios, isLoading } = usePortfolios(user?.id);
 
@@ -55,7 +58,11 @@ const Dashboard = () => {
       <ThesisReviewReminder />
 
       {/* Total Wealth */}
-      <WealthHero portfolios={portfolios || []} />
+      <WealthHero
+        portfolios={portfolios || []}
+        immersive={!!background}
+        actions={<BackgroundPicker scope="dashboard" />}
+      />
 
       <MarketContextPanel />
 

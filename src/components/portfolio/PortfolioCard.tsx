@@ -19,6 +19,7 @@ import { usePortfolio } from '@/api/portfolio/portfolio';
 import { formatCurrency, formatDecimal } from '@/lib/formatters';
 import { Skeleton } from '@/components/ui/skeleton';
 import { CompanyLogo } from '@/components/stock/CompanyLogo';
+import { useBackground, useBackgroundImage } from '@/hooks/useBackground';
 
 export interface Holding {
   ticker: string;
@@ -60,10 +61,10 @@ export const PortfolioCard: React.FC<PortfolioCardProps> = ({
   name,
   description,
   is_public,
-  is_default,
+  is_default: _isDefault,
   created_at,
   holdings = [],
-  isFollowing: initialIsFollowing = false,
+  isFollowing: _initialIsFollowing = false,
   showOwner = false,
   user_id,
   user_name,
@@ -85,6 +86,8 @@ export const PortfolioCard: React.FC<PortfolioCardProps> = ({
   const { toast } = useToast();
   const { isFollowing, toggleFollow, isLoading: isFollowLoading, followersCount } = usePortfolioFollows(id);
   const [isProcessing, setIsProcessing] = React.useState(false);
+  const { setting: background } = useBackground(`portfolio:${id}`);
+  const { url: coverUrl } = useBackgroundImage(background?.source, 'thumb');
 
   const handleFollowClick = async (e: React.MouseEvent) => {
     e.preventDefault();
@@ -106,7 +109,7 @@ export const PortfolioCard: React.FC<PortfolioCardProps> = ({
           ? t('card.toast.unfollowedDescription', { name })
           : t('card.toast.followingDescription', { name }),
       });
-    } catch (error) {
+    } catch {
       toast({
         variant: 'destructive',
         title: t('common:status.error'),
@@ -175,7 +178,7 @@ export const PortfolioCard: React.FC<PortfolioCardProps> = ({
   const formattedDate = useMemo(() => {
     try {
       return format(new Date(created_at), 'PP');
-    } catch (e) {
+    } catch {
       return '';
     }
   }, [created_at]);
@@ -188,6 +191,15 @@ export const PortfolioCard: React.FC<PortfolioCardProps> = ({
   return (
     <Card className={`group h-full flex flex-col bg-card border-border/60 transition-[border-color,box-shadow] duration-300 hover:border-foreground/20 hover:shadow-lg ${className}`}>
       <Link to={`/portfolio/${id}`} className="flex h-full flex-col rounded-[inherit] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+        {coverUrl && (
+          <div className="h-24 overflow-hidden rounded-t-[inherit]">
+            <img
+              src={coverUrl}
+              alt=""
+              className="h-full w-full object-cover transition-transform duration-500 motion-safe:group-hover:scale-105"
+            />
+          </div>
+        )}
         <CardHeader className="pb-4">
           <div className="flex items-start justify-between gap-3">
             <div className="min-w-0 space-y-1.5">

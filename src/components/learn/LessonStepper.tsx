@@ -15,6 +15,8 @@ import { LessonBody } from "./LessonBody";
 import { LessonQuiz } from "./LessonQuiz";
 import { LessonVisual } from "./LessonVisuals";
 import { LiveExample } from "./LiveExample";
+import { TrackScene } from "./TrackScene";
+import { TRACK_SCENE_CAPTIONS } from "./trackSceneCaptions";
 import { lessonPath } from "./progress";
 import { buildLessonSteps, type LessonStep } from "./steps";
 
@@ -367,9 +369,12 @@ function StepContent({ step, lesson, stepCount, done, bestScore, headingRef, che
             {step.visual ? (
               <LessonVisual id={step.visual} />
             ) : (
-              <div className="flex justify-center">
-                <AcademyIcon size={160} className="motion-safe:animate-lesson-pop" />
-              </div>
+              <figure className="rounded-3xl bg-muted/60 pb-5">
+                <TrackScene trackId={lesson.trackId} interactive className="h-64 w-full md:h-80" />
+                <figcaption className="px-5 text-center text-xs text-muted-foreground">
+                  {TRACK_SCENE_CAPTIONS[lesson.trackId]}
+                </figcaption>
+              </figure>
             )}
           </div>
         </div>
