@@ -8,6 +8,8 @@ export interface BackgroundSetting {
   dim: number;
   /** Blur in px, 0-20. */
   blur: number;
+  /** Puts the main figure behind the foreground of the photo, when the photo has one. */
+  depth: boolean;
 }
 
 /** What a background belongs to: the Dashboard or one portfolio. */
@@ -38,6 +40,7 @@ function parse(raw: string | null): Settings {
         source,
         dim: clamp(value.dim, MAX_DIM),
         blur: clamp(value.blur, MAX_BLUR),
+        depth: value.depth !== false,
       };
     }
     return result;

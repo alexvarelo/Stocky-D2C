@@ -6,7 +6,7 @@ import { cn } from "@/lib/utils";
 import { AcademyIcon } from "./AcademyIcon";
 import { TRACK_SCENE_CAPTIONS } from "./trackSceneCaptions";
 
-type Mounted = ReturnType<typeof import("./three/stage").mountScene>;
+type Mounted = Awaited<ReturnType<typeof import("./three/stage").mountScene>>;
 
 interface TrackSceneProps {
   trackId: TrackId;
@@ -17,7 +17,7 @@ interface TrackSceneProps {
   decorative?: boolean;
 }
 
-/** Animated 3D scene for a course. Three.js loads only when this is on the page. */
+/** Animated inflatable icon for a course. Three.js loads only when this is on the page. */
 export function TrackScene({ trackId, className, interactive = false, decorative = false }: TrackSceneProps) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const mounted = useRef<Mounted | null>(null);
@@ -44,13 +44,16 @@ export function TrackScene({ trackId, className, interactive = false, decorative
     const resized = new ResizeObserver(() => mounted.current?.update({}));
 
     import("./three/stage")
-      .then(({ mountScene }) => {
-        if (cancelled) return;
-        mounted.current = mountScene({ canvas, trackId, visible, turn: turn.current, ...latest.current });
+      .then(({ mountScene }) => mountScene({ canvas, trackId, visible, turn: turn.current, ...latest.current }))
+      .then((scene) => {
+        if (cancelled) return scene.unmount();
+        mounted.current = scene;
+        // Anything may have changed while the model was loading.
+        scene.update({ visible, turn: turn.current, ...latest.current });
         setState("ready");
       })
       .catch(() => {
-        // No WebGL, or the chunk could not be downloaded.
+        // No WebGL, or a file could not be downloaded.
         if (!cancelled) setState("failed");
       });
     onScreen.observe(canvas);

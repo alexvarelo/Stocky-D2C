@@ -2,9 +2,9 @@ import type { TrackId } from "@/content/learn";
 
 /** What each scene shows, in the words of its course. */
 export const TRACK_SCENE_CAPTIONS: Record<TrackId, string> = {
-  "fundamentals-basics": "A company split into 100 equal pieces. The blue cube is one share.",
-  "fundamental-analysis": "Revenue climbs the income statement. Costs break off, and the blue bar is the profit that remains.",
-  "technical-analysis": "Candles show each period's prices. The blue line is their moving average, always a step behind.",
-  "macro-market": "Financial centers around the world, with money and news moving between them.",
-  "risk-psychology": "150 random paths. Most end near the middle, and a few always reach the orange extremes.",
+  "fundamentals-basics": "A company cut into shares. The yellow slice is the part you own.",
+  "fundamental-analysis": "A company's financial statements, read up close.",
+  "technical-analysis": "Each candle shows where a price opened and closed, and how far it moved in between.",
+  "macro-market": "Rates, inflation and currencies affect every market at once.",
+  "risk-psychology": "Nobody controls the roll. You choose how much depends on it.",
 };

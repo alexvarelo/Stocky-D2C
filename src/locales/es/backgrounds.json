@@ -5,18 +5,27 @@
   "hint": "Solo la ves tú. Se guarda en este navegador.",
   "none": "Sin foto",
   "presets": {
-    "alpine": "Amanecer alpino",
-    "dunes": "Dunas de noche",
-    "aurora": "Aurora",
-    "sea": "Mar al atardecer",
-    "mist": "Montañas con niebla",
-    "sahara": "Dunas doradas"
+    "starry": "Noche estrellada",
+    "sunset": "Atardecer",
+    "city": "Nueva York",
+    "teal": "Cumbres al anochecer",
+    "sierra": "Sierra nevada",
+    "alaska": "Valle de montaña",
+    "waves": "Mar abierto",
+    "matterhorn": "Cervino"
   },
   "yours": "Tus fotos",
   "add": "Añadir foto",
   "adding": "Añadiendo…",
   "photo": "Tu foto {{number}}",
   "removePhoto": "Borrar tu foto {{number}}",
+  "depth": {
+    "label": "Cifra dentro de la foto",
+    "ready": "Lo que está en primer plano tapa un poco la cifra. Si no se leería bien, se queda delante.",
+    "searching": "Buscando el primer plano… La primera vez descarga unos 40 MB. La foto no sale de tu dispositivo.",
+    "none": "Esta foto no tiene un primer plano claro.",
+    "failed": "No se ha podido analizar la foto. La cifra se queda delante."
+  },
   "dim": "Oscurecer",
   "blur": "Desenfocar",
   "error": {

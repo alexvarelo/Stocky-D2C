@@ -4,8 +4,9 @@ import { useTranslation } from "react-i18next";
 import { Button } from "@/components/ui/button";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Slider } from "@/components/ui/slider";
+import { Switch } from "@/components/ui/switch";
 import { useToast } from "@/components/ui/use-toast";
-import { useBackground, useBackgroundPhotos, useObjectUrl } from "@/hooks/useBackground";
+import { useBackground, useBackgroundPhotos, useForeground, useObjectUrl } from "@/hooks/useBackground";
 import type { StoredPhoto } from "@/lib/backgrounds/photoStore";
 import { BACKGROUND_PRESETS, presetThumbUrl } from "@/lib/backgrounds/presets";
 import { MAX_BLUR, MAX_DIM, type BackgroundScope } from "@/lib/backgrounds/settings";
@@ -106,13 +107,14 @@ export function BackgroundPicker({ scope, className }: BackgroundPickerProps) {
   const { photos, add, remove } = useBackgroundPhotos();
   const fileInput = useRef<HTMLInputElement>(null);
   const source = setting?.source;
-  const blur = setting?.blur ?? 0;
+  const { blur, depth } = setting ?? { blur: 0, depth: true };
+  const { status } = useForeground(setting);
 
   const upload = async (file: File | undefined) => {
     if (!file) return;
     try {
       const photo = await add.mutateAsync(file);
-      setSetting({ source: { type: "photo", id: photo.id }, dim: photo.dim, blur });
+      setSetting({ source: { type: "photo", id: photo.id }, dim: photo.dim, blur, depth });
     } catch (error) {
       const full = error instanceof DOMException && error.name === "QuotaExceededError";
       toast({ title: t("error.title"), description: t(full ? "error.full" : "error.unreadable"), variant: "destructive" });
@@ -151,7 +153,7 @@ export function BackgroundPicker({ scope, className }: BackgroundPickerProps) {
               label={t(`presets.${preset.id}`)}
               image={presetThumbUrl(preset.id)}
               selected={source?.type === "preset" && source.id === preset.id}
-              onSelect={() => setSetting({ source: { type: "preset", id: preset.id }, dim: preset.dim, blur })}
+              onSelect={() => setSetting({ source: { type: "preset", id: preset.id }, dim: preset.dim, blur, depth })}
             />
           ))}
         </div>
@@ -182,7 +184,7 @@ export function BackgroundPicker({ scope, className }: BackgroundPickerProps) {
                 label={t("photo", { number: photos.length - i })}
                 removeLabel={t("removePhoto", { number: photos.length - i })}
                 selected={source?.type === "photo" && source.id === photo.id}
-                onSelect={() => setSetting({ source: { type: "photo", id: photo.id }, dim: photo.dim, blur })}
+                onSelect={() => setSetting({ source: { type: "photo", id: photo.id }, dim: photo.dim, blur, depth })}
                 onRemove={() => removePhoto(photo.id)}
               />
             ))}
@@ -201,6 +203,15 @@ export function BackgroundPicker({ scope, className }: BackgroundPickerProps) {
 
         {setting && (
           <div className="space-y-4 border-t border-border pt-4">
+            <div className="flex items-start justify-between gap-4">
+              <label htmlFor={`${scope}-depth`} className="space-y-0.5">
+                <span className="block text-sm">{t("depth.label")}</span>
+                <span className="block text-xs text-muted-foreground" aria-live="polite">
+                  {t(`depth.${depth ? status : "ready"}`)}
+                </span>
+              </label>
+              <Switch id={`${scope}-depth`} checked={depth} onCheckedChange={(next) => setSetting({ ...setting, depth: next })} />
+            </div>
             <Adjust
               label={t("dim")}
               value={setting.dim}

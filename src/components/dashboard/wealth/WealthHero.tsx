@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import { motion } from "framer-motion";
 import { cn, formatCurrency } from "@/lib/utils";
 import type { Portfolio } from "@/api/portfolio/usePortfolios";
+import { DepthFigure } from "@/components/backgrounds/DepthFigure";
 import { WealthInsight } from "./WealthInsight";
 import { useAnimatedNumber } from "@/hooks/useAnimatedNumber";
 import { useTranslation } from "react-i18next";
@@ -36,13 +37,14 @@ export const WealthHero = ({ portfolios, immersive = false, actions }: WealthHer
 
     return (
         <motion.div
-            initial={{ opacity: 0, y: 12 }}
+            // On a photo the figure sits between its layers, and a transform here would break that.
+            initial={immersive ? false : { opacity: 0, y: 12 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.4 }}
             className={cn("flex flex-col", immersive && "min-h-[min(46vh,460px)]")}
         >
             <div className="flex items-start justify-between gap-3">
-                <div className={cn("min-w-0", immersive && "rounded-full bg-[#06070a]/45")}>
+                <div className={cn("min-w-0", immersive && "rounded-full bg-[#06070a]/65")}>
                     <WealthInsight />
                 </div>
                 {actions && <div className="shrink-0">{actions}</div>}
@@ -53,10 +55,14 @@ export const WealthHero = ({ portfolios, immersive = false, actions }: WealthHer
                 <h1
                     className={cn(
                         "font-bold tracking-tight leading-none tabular-nums",
-                        immersive ? "text-[44px] sm:text-[72px]" : "text-[40px] sm:text-[48px]",
+                        immersive ? "text-[44px] sm:text-[72px] xl:text-[88px]" : "text-[40px] sm:text-[48px]",
                     )}
                 >
-                    {formatCurrency(animatedValue)}
+                    {immersive ? (
+                        <DepthFigure final={formatCurrency(totalValue)}>{formatCurrency(animatedValue)}</DepthFigure>
+                    ) : (
+                        formatCurrency(animatedValue)
+                    )}
                 </h1>
                 <span className={`mb-1 text-lg font-semibold ${isPositive ? "text-primary" : "text-danger"}`}>
                     {isPositive ? "+" : ""}

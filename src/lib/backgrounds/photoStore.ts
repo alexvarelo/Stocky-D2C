@@ -12,6 +12,8 @@ export interface StoredPhoto extends PreparedPhoto {
   id: string;
   userId: string;
   createdAt: number;
+  /** Mask of the foreground; null when the photo has none, missing until it has been looked for. */
+  foreground?: Blob | null;
 }
 
 let dbPromise: Promise<IDBDatabase> | null = null;
@@ -54,6 +56,12 @@ export const readPhoto = (id: string) => run<StoredPhoto | undefined>("readonly"
 export async function listPhotos(userId: string): Promise<StoredPhoto[]> {
   const photos = await run<StoredPhoto[]>("readonly", (s) => s.index("userId").getAll(userId));
   return photos.sort((a, b) => b.createdAt - a.createdAt);
+}
+
+/** Keeps the foreground found for a photo, unless the photo was deleted in the meantime. */
+export async function saveForeground(id: string, foreground: Blob | null) {
+  const photo = await readPhoto(id);
+  if (photo) await run("readwrite", (s) => s.put({ ...photo, foreground }));
 }
 
 export const removePhoto = (id: string) => run("readwrite", (s) => s.delete(id));

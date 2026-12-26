@@ -41,7 +41,7 @@ function suggestDim(source: ImageBitmap): number {
   }
   luma.sort((a, b) => a - b);
   const bright = luma[Math.floor(luma.length * 0.8)];
-  return Math.round(Math.min(65, 15 + bright * 55) / 5) * 5;
+  return Math.round((bright * 38) / 5) * 5;
 }
 
 /** Throws when the file is not an image this browser can read. */

@@ -14,6 +14,7 @@ import { motion } from "framer-motion";
 import { usePriceFlash, priceFlashClass } from "@/hooks/usePriceFlash";
 import { useAnimatedNumber } from "@/hooks/useAnimatedNumber";
 import { BackgroundPicker } from "@/components/backgrounds/BackgroundPicker";
+import { DepthFigure } from "@/components/backgrounds/DepthFigure";
 import { useBackground } from "@/hooks/useBackground";
 import { cn } from "@/lib/utils";
 
@@ -263,7 +264,8 @@ export const PortfolioHero = ({
                         {/* Right: Valuation */}
                         <div className="flex flex-col items-start lg:items-end lg:shrink-0">
                             <motion.div
-                                initial={{ opacity: 0, y: 20 }}
+                                // On a photo the figure sits between its layers, and a transform here would break that.
+                                initial={background ? false : { opacity: 0, y: 20 }}
                                 animate={{ opacity: 1, y: 0 }}
                                 transition={{ delay: 0.1 }}
                                 className="flex items-baseline gap-1"
@@ -271,8 +273,20 @@ export const PortfolioHero = ({
                                 {isLoadingPrices ? (
                                     <Skeleton className="h-8 w-32 lg:h-12 lg:w-48" />
                                 ) : (
-                                    <span className={`text-3xl lg:text-5xl font-bold tracking-tight rounded px-1 -mx-1 tabular-nums transition-colors duration-700 ${priceFlashClass(flash)}`}>
-                                        {formatCurrency(animatedValue, currency)}
+                                    <span
+                                        className={cn(
+                                            "font-bold tracking-tight rounded px-1 -mx-1 tabular-nums transition-colors duration-700",
+                                            background ? "text-[40px] leading-none lg:text-[64px]" : "text-3xl lg:text-5xl",
+                                            priceFlashClass(flash),
+                                        )}
+                                    >
+                                        {background ? (
+                                            <DepthFigure final={formatCurrency(totalValue, currency)}>
+                                                {formatCurrency(animatedValue, currency)}
+                                            </DepthFigure>
+                                        ) : (
+                                            formatCurrency(animatedValue, currency)
+                                        )}
                                     </span>
                                 )}
                                 {isLive && !isLoadingPrices && (

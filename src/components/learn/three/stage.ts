@@ -1,34 +1,25 @@
 import * as THREE from "three";
-import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
+import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
+import { MeshoptDecoder } from "three/examples/jsm/libs/meshopt_decoder.module.js";
 import type { TrackId } from "@/content/learn";
-import { clamp01, lerp, type SceneBuilders, type TrackSceneModel } from "./kit";
-import { buildCandles } from "./scenes/candles";
-import { buildGlobe } from "./scenes/globe";
-import { buildOutcomes } from "./scenes/outcomes";
-import { buildShares } from "./scenes/shares";
-import { buildWaterfall } from "./scenes/waterfall";
+import { ICONS } from "./icons";
+import { clamp01, lerp, type IconAnimation } from "./kit";
 
 /*
- * One WebGL renderer draws every course scene and copies the result to each 2D canvas on the page.
+ * One WebGL renderer draws every course icon and copies the result to each 2D canvas on the page.
  * Browsers only allow a few WebGL contexts, and this way five cards cost one.
  */
-
-const BUILDERS: SceneBuilders = {
-  "fundamentals-basics": buildShares,
-  "fundamental-analysis": buildWaterfall,
-  "technical-analysis": buildCandles,
-  "macro-market": buildGlobe,
-  "risk-psychology": buildOutcomes,
-};
 
 const FOV = 26;
 const MAX_PIXEL_RATIO = 2;
 
 interface PreparedScene {
   scene: THREE.Scene;
-  model: TrackSceneModel;
+  icon: IconAnimation;
+  root: THREE.Group;
+  part: (_name: string) => THREE.Object3D;
   camera: THREE.PerspectiveCamera;
-  floor: THREE.ShadowMaterial;
+  wall: THREE.ShadowMaterial;
 }
 
 export interface SceneView {
@@ -43,6 +34,7 @@ export interface SceneView {
 }
 
 interface LiveView extends SceneView {
+  prepared: PreparedScene;
   yaw: number;
   pitch: number;
   time: number;
@@ -51,10 +43,32 @@ interface LiveView extends SceneView {
 
 let renderer: THREE.WebGLRenderer | null = null;
 let environment: THREE.Texture | null = null;
-const prepared = new Map<TrackId, PreparedScene>();
+const prepared = new Map<TrackId, Promise<PreparedScene>>();
 const views = new Set<LiveView>();
 let frameId = 0;
 let lastTime = 0;
+
+/** A photo studio: large soft lights in a pale room, for long clean highlights on the vinyl. */
+function studio(): THREE.Scene {
+  const scene = new THREE.Scene();
+  scene.add(
+    new THREE.Mesh(new THREE.SphereGeometry(10, 32, 16), new THREE.MeshBasicMaterial({ color: "#8d90a0", side: THREE.BackSide })),
+  );
+  const softbox = (x: number, y: number, z: number, w: number, h: number, power: number) => {
+    const light = new THREE.Mesh(
+      new THREE.PlaneGeometry(w, h),
+      new THREE.MeshBasicMaterial({ color: new THREE.Color(power, power, power), side: THREE.DoubleSide }),
+    );
+    light.position.set(x, y, z);
+    light.lookAt(0, 0, 0);
+    scene.add(light);
+  };
+  softbox(-4, 6, 4, 5, 3.5, 9);
+  softbox(6, 2, 3, 1.6, 6, 4);
+  softbox(-7, -1, 1, 2, 5, 2.5);
+  softbox(0, -7, 2, 8, 4, 1.2);
+  return scene;
+}
 
 /** Throws when the browser has no WebGL; the caller then shows the plain icon. */
 function getRenderer(): THREE.WebGLRenderer {
@@ -63,43 +77,87 @@ function getRenderer(): THREE.WebGLRenderer {
   renderer.setPixelRatio(1);
   renderer.toneMapping = THREE.NeutralToneMapping;
   renderer.shadowMap.enabled = true;
-  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  renderer.shadowMap.type = THREE.VSMShadowMap;
   const pmrem = new THREE.PMREMGenerator(renderer);
-  environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+  environment = pmrem.fromScene(studio(), 0.02).texture;
   pmrem.dispose();
   return renderer;
 }
 
-function prepare(trackId: TrackId): PreparedScene {
-  const ready = prepared.get(trackId);
-  if (ready) return ready;
-  const model = BUILDERS[trackId]();
+/** Soft vinyl. The dark creases come baked in the vertex colours of the model. */
+function vinyl(original: THREE.MeshStandardMaterial): THREE.Material {
+  if (original.name === "glass") {
+    return new THREE.MeshPhysicalMaterial({
+      color: "#dfe6ff",
+      roughness: 0.04,
+      transparent: true,
+      opacity: 0.32,
+      iridescence: 1,
+      iridescenceIOR: 1.5,
+      iridescenceThicknessRange: [180, 520],
+      clearcoat: 1,
+      clearcoatRoughness: 0.03,
+      depthWrite: false,
+    });
+  }
+  return new THREE.MeshPhysicalMaterial({
+    color: original.color,
+    vertexColors: true,
+    roughness: 0.42,
+    clearcoat: 0.55,
+    clearcoatRoughness: 0.22,
+  });
+}
+
+async function build(trackId: TrackId): Promise<PreparedScene> {
+  const icon = ICONS[trackId];
+  const { scene: root } = await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync(icon.model);
+  const parts = new Map<string, THREE.Object3D>();
+  root.traverse((o) => {
+    parts.set(o.name, o);
+    if (!(o instanceof THREE.Mesh)) return;
+    o.material = vinyl(o.material);
+    const isGlass = o.material.transparent;
+    o.castShadow = !isGlass;
+    o.receiveShadow = !isGlass;
+  });
+
   const scene = new THREE.Scene();
   scene.environment = environment;
-  scene.environmentIntensity = 0.55;
-
-  const key = new THREE.DirectionalLight("#ffffff", 2.3);
-  key.position.set(-3.2, 6.5, 4.6);
+  scene.environmentIntensity = 1.15;
+  const key = new THREE.DirectionalLight("#ffffff", 2.1);
+  key.position.set(-2.4, 4, 8);
   key.castShadow = true;
-  key.shadow.mapSize.set(1024, 1024);
-  key.shadow.radius = 5;
-  key.shadow.normalBias = 0.02;
-  Object.assign(key.shadow.camera, { left: -3.6, right: 3.6, top: 4.2, bottom: -3.2, near: 0.5, far: 16 });
-  const rim = new THREE.DirectionalLight("#9aa0ff", 0.9);
-  rim.position.set(4, 2.5, -4);
-  scene.add(key, rim, model.root);
+  key.shadow.mapSize.set(512, 512);
+  key.shadow.radius = 22;
+  key.shadow.blurSamples = 25;
+  key.shadow.normalBias = 0.03;
+  key.shadow.bias = -0.0006;
+  Object.assign(key.shadow.camera, { left: -3.4, right: 3.4, top: 3.4, bottom: -3.4, near: 1, far: 16 });
 
-  const floor = new THREE.ShadowMaterial({ opacity: 0.16 });
-  if (model.floorY !== undefined) {
-    const plane = new THREE.Mesh(new THREE.PlaneGeometry(30, 30).rotateX(-Math.PI / 2), floor);
-    plane.position.y = model.floorY;
-    plane.receiveShadow = true;
-    scene.add(plane);
+  // The icon floats in front of a wall that only shows its shadow.
+  const wall = new THREE.ShadowMaterial({ opacity: 0.2 });
+  const plane = new THREE.Mesh(new THREE.PlaneGeometry(30, 30), wall);
+  plane.position.z = -1.45;
+  plane.receiveShadow = true;
+  scene.add(key, plane, root);
+
+  const part = (name: string) => {
+    const found = parts.get(name);
+    if (!found) throw new Error(`The ${trackId} icon has no part called ${name}`);
+    return found;
+  };
+  return { scene, icon, root, part, camera: new THREE.PerspectiveCamera(FOV, 1, 0.1, 60), wall };
+}
+
+function prepare(trackId: TrackId): Promise<PreparedScene> {
+  let ready = prepared.get(trackId);
+  if (!ready) {
+    ready = build(trackId);
+    prepared.set(trackId, ready);
+    ready.catch(() => prepared.delete(trackId)); // So the next visit tries again.
   }
-
-  const result = { scene, model, camera: new THREE.PerspectiveCamera(FOV, 1, 0.1, 60), floor };
-  prepared.set(trackId, result);
-  return result;
+  return ready;
 }
 
 function drawView(view: LiveView, gl: THREE.WebGLRenderer) {
@@ -112,19 +170,20 @@ function drawView(view: LiveView, gl: THREE.WebGLRenderer) {
     view.canvas.height = height;
   }
 
-  const { scene, model, camera, floor } = prepare(view.trackId);
-  model.update({ time: view.still ? model.still : view.time, dark: view.dark });
-  model.root.rotation.y = model.yaw + view.yaw;
-  floor.opacity = view.dark ? 0.5 : 0.16;
+  const { scene, icon, root, part, camera, wall } = view.prepared;
+  const time = view.still ? icon.still : view.time;
+  icon.animate(part, time);
+  // It hangs in the air: a slow drift on top of the resting angle.
+  const drift = view.still ? 0 : 1;
+  root.position.y = Math.sin(time * 1.3) * 0.045 * drift;
+  root.rotation.set(icon.tilt[0] + view.pitch, icon.tilt[1] + view.yaw + Math.sin(time * 0.6) * 0.09 * drift, 0);
+  wall.opacity = view.dark ? 0.5 : 0.17;
 
-  // Move back until the whole scene fits, whatever the shape of the canvas.
+  // Move back until the whole icon fits, whatever the shape of the canvas.
   const aspect = width / height;
   const half = Math.tan((FOV * Math.PI) / 360);
-  const distance = Math.max(model.frame[1] / 2 / half, model.frame[0] / 2 / half / aspect) + 1;
-  const pitch = Math.min(1.2, Math.max(-0.05, model.pitch + view.pitch));
   camera.aspect = aspect;
-  camera.position.set(0, model.centerY + Math.sin(pitch) * distance, Math.cos(pitch) * distance);
-  camera.lookAt(0, model.centerY, 0);
+  camera.position.z = Math.max(icon.frame[1] / 2 / half, icon.frame[0] / 2 / half / aspect) + 1;
   camera.updateProjectionMatrix();
 
   gl.setSize(width, height, false);
@@ -137,7 +196,8 @@ function drawView(view: LiveView, gl: THREE.WebGLRenderer) {
 function tick(now: number) {
   frameId = requestAnimationFrame(tick);
   // After a pause (hidden tab, scrolled away) continue from where it was instead of jumping.
-  const delta = Math.min(0.05, (now - lastTime) / 1000);
+  // The first timestamp can also be slightly older than the start.
+  const delta = Math.min(0.05, Math.max(0, (now - lastTime) / 1000));
   lastTime = now;
   if (!renderer) return;
   let moving = false;
@@ -167,9 +227,9 @@ function stop() {
 }
 
 /** Puts a course scene on a canvas. Returns functions to change and to remove it. */
-export function mountScene(initial: SceneView) {
+export async function mountScene(initial: SceneView) {
   getRenderer();
-  const view: LiveView = { ...initial, yaw: initial.turn.yaw, pitch: initial.turn.pitch, time: 0, dirty: true };
+  const view: LiveView = { ...initial, prepared: await prepare(initial.trackId), yaw: initial.turn.yaw, pitch: initial.turn.pitch, time: 0, dirty: true };
   views.add(view);
   start();
   return {

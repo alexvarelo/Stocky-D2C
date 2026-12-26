@@ -1,9 +1,10 @@
 import { useCallback, useEffect, useState, useSyncExternalStore } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useAuth } from "@/lib/auth";
+import { findForeground } from "@/lib/backgrounds/foreground";
 import { preparePhoto } from "@/lib/backgrounds/photo";
-import { listPhotos, readPhoto, removePhoto, savePhoto } from "@/lib/backgrounds/photoStore";
-import { getPreset, presetThumbUrl, presetUrl } from "@/lib/backgrounds/presets";
+import { listPhotos, readPhoto, removePhoto, saveForeground, savePhoto } from "@/lib/backgrounds/photoStore";
+import { getPreset, presetMaskUrl, presetThumbUrl, presetUrl } from "@/lib/backgrounds/presets";
 import {
   forgetPhoto,
   readSettings,
@@ -68,6 +69,34 @@ export function useBackgroundImage(source: BackgroundSource | undefined, size: "
   return { url: photoUrl, base: undefined, missing: !!photoId && isFetched && !photo };
 }
 
+/**
+ * Mask of what stands in front in the photo. Built-in photos bring theirs; for uploaded ones it is
+ * worked out the first time they are used and then kept with the photo.
+ */
+export function useForeground(setting: BackgroundSetting | undefined) {
+  const source = setting?.source;
+  const photoId = source?.type === "photo" ? source.id : undefined;
+  const { data, isFetching, isError } = useQuery({
+    queryKey: ["background-foreground", photoId],
+    enabled: !!photoId && !!setting?.depth,
+    retry: false,
+    staleTime: Infinity,
+    networkMode: "always", // Only the first photo needs the network, to download the model.
+    queryFn: async () => {
+      const photo = await readPhoto(photoId!);
+      if (!photo || photo.foreground !== undefined) return photo?.foreground ?? null;
+      const foreground = await findForeground(photo.full);
+      await saveForeground(photo.id, foreground);
+      return foreground;
+    },
+  });
+  const maskUrl = useObjectUrl(data ?? undefined);
+
+  if (source?.type === "preset") return { maskUrl: presetMaskUrl(source.id), status: "ready" as const };
+  const status = isFetching ? "searching" : isError ? "failed" : data === null ? "none" : "ready";
+  return { maskUrl, status } as const;
+}
+
 const photosKey = (userId?: string) => ["background-photos", userId];
 
 /** Photos the user has added in this browser, newest first. */
@@ -100,6 +129,7 @@ export function useBackgroundPhotos() {
     onSuccess: (_data, id) => {
       if (userId) forgetPhoto(userId, id);
       queryClient.removeQueries({ queryKey: ["background-photo", id] });
+      queryClient.removeQueries({ queryKey: ["background-foreground", id] });
       return refresh();
     },
   });

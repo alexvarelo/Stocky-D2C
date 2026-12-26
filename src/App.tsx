@@ -18,7 +18,7 @@ import { ErrorBoundary } from "@/components/ErrorBoundary";
 import { Footer } from "@/components/layout/Footer";
 import { BottomNav } from "@/components/navigation/BottomNav";
 import { PageBackdrop } from "@/components/backgrounds/PageBackdrop";
-import { useBackground, useBackgroundImage } from "@/hooks/useBackground";
+import { useBackground, useBackgroundImage, useForeground } from "@/hooks/useBackground";
 import type { BackgroundScope } from "@/lib/backgrounds/settings";
 import { cn } from "@/lib/utils";
 
@@ -122,6 +122,7 @@ function MainLayoutShell() {
   const { t, i18n } = useTranslation();
   const { setting } = useBackground(backgroundScopeFor(location.pathname));
   const { missing, ...image } = useBackgroundImage(setting?.source);
+  const { maskUrl } = useForeground(setting);
   const hasBackground = !!setting && !missing;
 
   return (
@@ -139,10 +140,10 @@ function MainLayoutShell() {
       <div
         className={cn(
           "flex-1 flex flex-col min-w-0 pb-16 md:pb-0 pt-14 md:pt-0",
-          hasBackground && "dark on-photo isolate text-foreground",
+          hasBackground && "dark on-photo relative isolate text-foreground",
         )}
       >
-        {hasBackground && <PageBackdrop setting={setting} {...image} />}
+        {hasBackground && <PageBackdrop setting={setting} {...image} maskUrl={maskUrl} />}
         <main
           id="main-content"
           tabIndex={-1}

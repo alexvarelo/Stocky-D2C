@@ -1,85 +1,35 @@
-import * as THREE from "three";
+import type * as THREE from "three";
 import type { TrackId } from "@/content/learn";
 
-/** Stocky palette, same values as DESIGN.md. */
-export const COLORS = {
-  brand: "#494fdf",
-  brandLight: "#8a90ff",
-  teal: "#00a87e",
-  red: "#e23b4a",
-  orange: "#ec7e00",
-} as const;
-
-export interface SceneFrame {
-  /** Seconds since the scene started. */
-  time: number;
-  dark: boolean;
-}
-
-export interface TrackSceneModel {
-  /** Everything the learner sees. The stage turns it when the pointer moves or drags. */
-  root: THREE.Object3D;
-  /** Resting turn of the root, in radians. */
-  yaw: number;
-  /** Camera height angle, in radians. */
-  pitch: number;
+export interface IconAnimation {
+  /** Path of the model, one inflatable icon per course. */
+  model: string;
+  /** Resting turn of the icon, in radians: up/down, left/right. */
+  tilt: [number, number];
   /** Width and height the camera has to fit, in scene units. */
   frame: [number, number];
-  /** Height the camera looks at. */
-  centerY: number;
-  /** Height of the floor that catches the shadow; omit for floating objects. */
-  floorY?: number;
-  /** Second shown to people who prefer reduced motion: the moment that explains the scene best. */
+  /** Second shown to people who prefer reduced motion. */
   still: number;
-  update: (_frame: SceneFrame) => void;
+  /** Moves the named parts of the model. Called once per frame. */
+  animate: (_part: (_name: string) => THREE.Object3D, _time: number) => void;
 }
 
-export type SceneBuilder = () => TrackSceneModel;
-export type SceneBuilders = Record<TrackId, SceneBuilder>;
+export type IconAnimations = Record<TrackId, IconAnimation>;
 
 export const clamp01 = (x: number) => Math.min(1, Math.max(0, x));
 export const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
 /** Eased 0→1 as `t` goes from `from` to `to`. */
 export const ease = (from: number, to: number, t: number) => {
   const x = clamp01((t - from) / (to - from));
-  return x * x * x * (x * (x * 6 - 15) + 10);
+  return x * x * (3 - 2 * x);
 };
-/** Overshoots a little before settling, for things that land. */
-export const pop = (from: number, to: number, t: number) => {
-  const x = clamp01((t - from) / (to - from)) - 1;
-  return 1 + 2.4 * x * x * x + 1.4 * x * x;
+/** 0→1 with the wobble of something full of air. */
+export const spring = (from: number, t: number) => {
+  const x = t - from;
+  return x <= 0 ? 0 : 1 - Math.exp(-5.5 * x) * Math.cos(11 * x);
 };
-
-/** Deterministic randomness, so every visit shows the same scene. */
-export function seeded(seed: number) {
-  let s = seed;
-  return () => {
-    s = (s * 1664525 + 1013904223) >>> 0;
-    return s / 2 ** 32;
-  };
-}
-
-export const solid = (color: THREE.ColorRepresentation, options: THREE.MeshPhysicalMaterialParameters = {}) =>
-  new THREE.MeshPhysicalMaterial({ color, roughness: 0.34, clearcoat: 0.6, clearcoatRoughness: 0.25, ...options });
-
-/** Neutral surface that follows the app theme. Call `apply` once per frame. */
-export function neutral(light: string, dark: string, options: THREE.MeshPhysicalMaterialParameters = {}) {
-  const material = solid(light, options);
-  let current: boolean | undefined;
-  return {
-    material,
-    apply(isDark: boolean) {
-      if (isDark === current) return;
-      current = isDark;
-      material.color.set(isDark ? dark : light);
-    },
-  };
-}
-
-export function shadows<T extends THREE.Object3D>(object: T): T {
-  object.traverse((o) => {
-    o.castShadow = true;
-    o.receiveShadow = true;
-  });
-  return object;
-}
+/** Squashes or stretches while keeping the volume, like a balloon. */
+export const squash = (part: THREE.Object3D, height: number) => {
+  const side = 1 / Math.sqrt(height);
+  part.scale.set(side, height, side);
+};

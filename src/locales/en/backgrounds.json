@@ -5,18 +5,27 @@
   "hint": "Only you see it. It is saved in this browser.",
   "none": "No photo",
   "presets": {
-    "alpine": "Alpine dawn",
-    "dunes": "Night dunes",
-    "aurora": "Aurora",
-    "sea": "Sunset sea",
-    "mist": "Misty ridges",
-    "sahara": "Golden dunes"
+    "starry": "Starry night",
+    "sunset": "Sunset",
+    "city": "New York",
+    "teal": "Peaks at dusk",
+    "sierra": "Snowy range",
+    "alaska": "Mountain valley",
+    "waves": "Open sea",
+    "matterhorn": "Matterhorn"
   },
   "yours": "Your photos",
   "add": "Add photo",
   "adding": "Adding…",
   "photo": "Your photo {{number}}",
   "removePhoto": "Delete your photo {{number}}",
+  "depth": {
+    "label": "Figure inside the photo",
+    "ready": "Whatever is in front covers the figure slightly. If that would make it hard to read, it stays on top.",
+    "searching": "Looking for the foreground… The first time downloads about 40 MB. The photo stays on your device.",
+    "none": "This photo has no clear foreground.",
+    "failed": "The photo could not be analyzed. The figure stays on top."
+  },
   "dim": "Darken",
   "blur": "Blur",
   "error": {
